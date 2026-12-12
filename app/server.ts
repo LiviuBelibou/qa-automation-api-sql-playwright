@@ -1,5 +1,5 @@
 import { access, adminOnly, customerScope, resourceId } from './access.js';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { requestLimits } from './rate-limit.js';
 import express from 'express';
 import dotenv from 'dotenv';
