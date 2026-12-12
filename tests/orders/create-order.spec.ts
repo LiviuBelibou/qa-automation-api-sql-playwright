@@ -1,7 +1,7 @@
 import { test, expect } from '../../fixtures/test.fixture.js';
 
 test('order is saved with the correct customer, items and total @smoke @api @database', async ({
-  request,
+  adminRequest: request,
   database,
   customerData,
 }) => {

@@ -1,8 +1,13 @@
+import { randomBytes } from 'node:crypto';
 import { resolve } from 'node:path';
 import { defineConfig } from '@playwright/test';
 import dotenv from 'dotenv';
 
 dotenv.config({ path: resolve(__dirname, '.env'), quiet: true });
+
+// Playwright workers and the managed server inherit a fresh lab credential.
+if (!process.env.TEST_WORKER_INDEX)
+  process.env.ORDERS_ADMIN_KEY = randomBytes(32).toString('hex');
 
 const requiredVariables = [
   'PGHOST',
@@ -39,7 +44,7 @@ export default defineConfig({
   webServer: {
     command: 'npx tsx app/server.ts',
     url: new URL('/health', baseURL).toString(),
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 30_000,
     gracefulShutdown: {
       signal: 'SIGTERM',

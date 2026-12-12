@@ -1,3 +1,4 @@
+import { access, adminOnly, customerScope, resourceId } from './access.js';
 import rateLimit from 'express-rate-limit';
 import { requestLimits } from './rate-limit.js';
 import express from 'express';
@@ -8,6 +9,7 @@ import { createOrdersRouter } from './orders.routes.js';
 
 dotenv.config({ quiet: true });
 
+const auth = access(process.env.ORDERS_ADMIN_KEY);
 const app = express();
 app.use(rateLimit(requestLimits));
 const port = Number(process.env.API_PORT ?? 3001);
@@ -21,9 +23,6 @@ const createCustomerSchema = z.strictObject({
   name: z.string().trim().min(1).max(100),
   email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
 });
-
-app.use(express.json());
-app.use('/orders', createOrdersRouter(database));
 
 app.get('/health', async (_request, response) => {
   try {
@@ -41,7 +40,37 @@ app.get('/health', async (_request, response) => {
   }
 });
 
-app.post('/customers', async (request, response) => {
+app.post('/sessions', auth.login);
+app.use(auth.authenticate);
+app.delete('/sessions/current', auth.logout);
+app.use('/orders', express.json(), createOrdersRouter(database));
+
+app.post('/customers/:id/key', adminOnly, async (req, res) => {
+  const id = resourceId(req.params.id);
+  if (
+    !id ||
+    !(await database.query('SELECT id FROM customers WHERE id=$1', [id]))
+      .rowCount
+  ) {
+    res.status(404).json({ error: 'Customer not found' });
+    return;
+  }
+  res.status(201).json({ key: auth.issueCustomerKey(id) });
+});
+
+app.get('/customers/:id', async (req, res) => {
+  const result = await database.query(
+    'SELECT id,name,email,created_at FROM customers WHERE id=$1 AND ($2::integer IS NULL OR id=$2)',
+    [resourceId(req.params.id), customerScope(res)],
+  );
+  if (!result.rows.length) {
+    res.status(404).json({ error: 'Customer not found' });
+    return;
+  }
+  res.json(result.rows[0]);
+});
+
+app.post('/customers', adminOnly, express.json(), async (request, response) => {
   const validation = createCustomerSchema.safeParse(request.body);
 
   if (!validation.success) {

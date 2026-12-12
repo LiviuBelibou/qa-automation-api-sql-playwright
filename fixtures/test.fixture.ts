@@ -1,3 +1,5 @@
+import { bearer, login } from './session.js';
+import type { APIRequestContext } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { test as base, expect } from '@playwright/test';
 import { Pool } from 'pg';
@@ -8,11 +10,30 @@ type CustomerData = {
 };
 
 type TestFixtures = {
+  adminRequest: APIRequestContext;
   database: Pool;
   customerData: CustomerData;
 };
 
 export const test = base.extend<TestFixtures>({
+  adminRequest: async ({ request, playwright, baseURL }, use) => {
+    const key = process.env.ORDERS_ADMIN_KEY;
+    if (!key) throw new Error('Missing test credential');
+    const token = await login(request, key, 'admin');
+    const admin = await playwright.request.newContext({
+      baseURL,
+      extraHTTPHeaders: bearer(token),
+    });
+    try {
+      await use(admin);
+    } finally {
+      try {
+        await admin.delete('/sessions/current');
+      } finally {
+        await admin.dispose();
+      }
+    }
+  },
   database: async ({}, use) => {
     const database = new Pool({
       max: 1,

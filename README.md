@@ -41,7 +41,7 @@ npm run check
 
 For a fresh database, PostgreSQL runs the numbered SQL initialization scripts and creates the three tables. Playwright starts the API, waits for `/health`, and runs the tests. It stops the API process it started when the run finishes.
 
-The current suite contains **9 scenarios**. A successful `npm run check` passes TypeScript, ESLint, formatting, and all tests.
+The current suite contains **28 scenarios**. A successful `npm run check` passes TypeScript, ESLint, formatting, and all tests.
 
 ## Configuration
 
@@ -59,10 +59,31 @@ Local settings belong in `.env`, which is ignored by Git. `.env.example` contain
 
 Keep `BASE_URL` consistent with `API_PORT`. PostgreSQL uses port `5432` inside its container; Docker exposes it as `5433` on the host with the example settings.
 
+## API access
+
+Playwright generates a temporary administrator key and starts its own server. Stop any manually started API before running tests. No database migration or extra test configuration is required.
+
+For manual use, start PostgreSQL and generate a fresh key in your shell.
+
+```bash
+npm run db:up
+export ORDERS_ADMIN_KEY="$(openssl rand -hex 32)"
+npm start
+```
+
+1. Check public readiness with `GET /health`. Send an administrator or customer key as `Authorization: Bearer <key>` to `POST /sessions`. The response includes a token, role and expiry in seconds.
+2. Use `Authorization: Bearer <token>` for subsequent requests. Only administrators can create customers with `POST /customers` and issue a key with `POST /customers/:id/key`. Issuing another key revokes that customer's previous key and sessions.
+3. Customers can read their own profile with `GET /customers/:id`, create their own orders with `POST /orders`, and read them with `GET /orders/:id`. Administrators can do this for any customer.
+4. Sign out with `DELETE /sessions/current`. Sessions expire after 15 minutes. Restarting the process clears customer keys and sessions while PostgreSQL retains the data.
+
+Invalid sessions return 401. Forbidden writes return 403. Reads outside the customer's scope return the same 404 as missing records.
+
 ## Project structure
 
 | Path                                  | Responsibility                                                            |
 | ------------------------------------- | ------------------------------------------------------------------------- |
+| `app/access.ts`                       | Session lifecycle, roles and customer scope                               |
+| `tests/access.spec.ts`                | Access checks and database integrity after rejected writes                |
 | `app/server.ts`                       | API startup, health endpoint, and customer creation                       |
 | `app/orders.routes.ts`                | Order validation, creation, and total calculation                         |
 | `app/transaction.ts`                  | Transaction management using one checked-out database connection          |
@@ -114,7 +135,7 @@ Queries pass values separately through SQL placeholders such as `$1`. The transa
 | `npm run db:up`         | Start PostgreSQL and wait until it is healthy                                 |
 | `npm run db:down`       | Stop and remove the database container while preserving the named data volume |
 | `npm start`             | Start the practice API manually                                               |
-| `npm test`              | Run all nine tests                                                            |
+| `npm test`              | Run all 28 tests                                                              |
 | `npm run test:smoke`    | Run tests tagged `@smoke`                                                     |
 | `npm run test:negative` | Run tests tagged `@negative`                                                  |
 | `npm run test:api`      | Run tests tagged `@api`                                                       |

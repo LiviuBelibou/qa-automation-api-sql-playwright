@@ -2,7 +2,7 @@ import { test, expect } from '../../fixtures/test.fixture.js';
 import { withTransaction } from '../../app/transaction.js';
 
 test('failed item insert rolls back the order and its items @negative @database @integration', async ({
-  request,
+  adminRequest: request,
   database,
   customerData,
 }) => {

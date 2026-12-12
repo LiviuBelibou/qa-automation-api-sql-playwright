@@ -1,7 +1,7 @@
 import { test, expect } from '../../fixtures/test.fixture.js';
 
 test('blank customer name is rejected without saving a record @negative @api @database', async ({
-  request,
+  adminRequest: request,
   database,
   customerData,
 }) => {
