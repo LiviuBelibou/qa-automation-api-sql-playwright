@@ -185,3 +185,9 @@ Check `.env`, the exposed database port, and database logs. The API health endpo
 ### Tables missing from an existing database
 
 The initialization directory is processed only on first creation. Check which schema scripts have already been applied before applying any missing scripts to an existing database.
+
+## Local request limits
+
+Each client IP shares a limit of 300 requests per minute across all API routes, including health checks. The limiter runs before body parsing and database access. A rejected request returns HTTP 429 with a JSON error and a `Retry-After` delay in seconds. Counters live in the local server process and reset on restart. The limit leaves room for parallel test workers using the same loopback address.
+
+The HTTP tests check the running server's rate headers and use a separate two-request limit to verify the rejection path without exhausting the shared test server's quota.
