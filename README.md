@@ -41,7 +41,7 @@ npm run check
 
 For a fresh database, PostgreSQL runs the numbered SQL initialization scripts and creates the three tables. Playwright starts the API, waits for `/health`, and runs the tests. It stops the API process it started when the run finishes.
 
-The current suite contains **7 scenarios**. A successful `npm run check` passes TypeScript, ESLint, formatting, and all tests.
+The current suite contains **9 scenarios**. A successful `npm run check` passes TypeScript, ESLint, formatting, and all tests.
 
 ## Configuration
 
@@ -81,6 +81,8 @@ Keep `BASE_URL` consistent with `API_PORT`. PostgreSQL uses port `5432` inside i
 | -------------------- | ------------------------------------------------------------------------------------------------------- |
 | Database health      | Connection uses the configured database and user                                                        |
 | API health           | HTTP 200, JSON content type, and expected database-health response                                      |
+| Request quota        | Health responses expose the configured limit and remaining budget                                       |
+| Throttling           | HTTP 429, Retry-After, and no handler execution once the quota is spent                                 |
 | Create customer      | HTTP 201, response data, and matching persisted customer                                                |
 | Blank customer name  | HTTP 400, validation field, and no saved customer                                                       |
 | Duplicate email      | HTTP 409, exactly one saved customer, and original details preserved                                    |
@@ -112,7 +114,7 @@ Queries pass values separately through SQL placeholders such as `$1`. The transa
 | `npm run db:up`         | Start PostgreSQL and wait until it is healthy                                 |
 | `npm run db:down`       | Stop and remove the database container while preserving the named data volume |
 | `npm start`             | Start the practice API manually                                               |
-| `npm test`              | Run all seven tests                                                           |
+| `npm test`              | Run all nine tests                                                            |
 | `npm run test:smoke`    | Run tests tagged `@smoke`                                                     |
 | `npm run test:negative` | Run tests tagged `@negative`                                                  |
 | `npm run test:api`      | Run tests tagged `@api`                                                       |
