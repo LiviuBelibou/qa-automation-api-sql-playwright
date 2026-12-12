@@ -1,3 +1,5 @@
+import rateLimit from 'express-rate-limit';
+import { requestLimits } from './rate-limit.js';
 import express from 'express';
 import dotenv from 'dotenv';
 import { Pool } from 'pg';
@@ -7,6 +9,7 @@ import { createOrdersRouter } from './orders.routes.js';
 dotenv.config({ quiet: true });
 
 const app = express();
+app.use(rateLimit(requestLimits));
 const port = Number(process.env.API_PORT ?? 3001);
 
 const database = new Pool({
