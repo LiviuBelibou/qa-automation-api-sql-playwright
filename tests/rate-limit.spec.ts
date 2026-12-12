@@ -1,6 +1,6 @@
 import { once } from 'node:events';
 import express from 'express';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { expect, test } from '@playwright/test';
 import { requestLimits } from '../app/rate-limit.js';
 
