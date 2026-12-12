@@ -1,7 +1,7 @@
 import { test, expect } from '../../fixtures/test.fixture.js';
 
 test('customer created through API is saved correctly in database @smoke @api @database', async ({
-  request,
+  adminRequest: request,
   database,
   customerData,
 }) => {

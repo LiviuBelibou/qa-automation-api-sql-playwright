@@ -1,3 +1,4 @@
+import { customerScope, resourceId } from './access.js';
 import { Router } from 'express';
 import type { Pool } from 'pg';
 import { z } from 'zod';
@@ -36,6 +37,26 @@ type OrderItemRow = {
 export function createOrdersRouter(database: Pool) {
   const router = Router();
 
+  router.get('/:id', async (req, res) => {
+    const result = await database.query(
+      `SELECT o.id, o.customer_id, o.status, o.currency, o.created_at,
+              json_agg(json_build_object('id',i.id,'order_id',i.order_id,
+                'product_name',i.product_name,'quantity',i.quantity,
+                'unit_price_cents',i.unit_price_cents) ORDER BY i.id) AS items,
+              SUM(i.quantity::bigint * i.unit_price_cents)::bigint AS total_cents
+       FROM orders o JOIN order_items i ON i.order_id=o.id
+       WHERE o.id=$1 AND ($2::integer IS NULL OR o.customer_id=$2)
+       GROUP BY o.id`,
+      [resourceId(req.params.id), customerScope(res)],
+    );
+    const order = result.rows[0];
+    if (!order) {
+      res.status(404).json({ error: 'Order not found' });
+      return;
+    }
+    res.json({ ...order, total_cents: Number(order.total_cents) });
+  });
+
   router.post('/', async (request, response) => {
     const validation = createOrderSchema.safeParse(request.body);
 
@@ -51,6 +72,11 @@ export function createOrdersRouter(database: Pool) {
     }
 
     const orderData = validation.data;
+    const owner = customerScope(response);
+    if (owner !== null && orderData.customer_id !== owner) {
+      response.status(403).json({ error: 'Forbidden' });
+      return;
+    }
 
     try {
       const createdOrder = await withTransaction(database, async (client) => {

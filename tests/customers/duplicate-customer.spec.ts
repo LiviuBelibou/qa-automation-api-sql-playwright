@@ -1,7 +1,7 @@
 import { test, expect } from '../../fixtures/test.fixture.js';
 
 test('duplicate email is rejected and original customer is preserved @negative @api @database', async ({
-  request,
+  adminRequest: request,
   database,
   customerData,
 }) => {
