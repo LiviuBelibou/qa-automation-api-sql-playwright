@@ -6,6 +6,19 @@ A portfolio project combining API testing with SQL verification against a real P
 
 The tests check API responses, persisted data, relationships between tables, order totals, validation, duplicate handling, and transaction rollback.
 
+## Follow one order
+
+```mermaid
+flowchart LR
+  A[Playwright] -->|POST /orders| B[Express API]
+  B -->|Transaction| C[(PostgreSQL)]
+  B -->|HTTP result| D[Assertions]
+  C -->|Independent SQL read| D
+  A -->|Expected 6000 cents| D
+```
+
+In the [order test](tests/orders/create-order.spec.ts), two cables at 1,250 cents and a mouse at 3,500 cents should total 6,000 cents. I check the API and persisted rows against the test data. The [rollback test](tests/orders/rollback-order.spec.ts) deliberately fails a later insert after confirming the first item was saved. It exercises the transaction helper directly.
+
 ## Technology
 
 | Tool                                | Role                                                            |
